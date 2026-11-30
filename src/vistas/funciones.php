@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../repositorio/RepositorioProductos.php';
+require_once __DIR__ . '/../repositorio/RepositorioProductosBD.php';
 
 function escapar($texto)
 {
@@ -9,7 +9,7 @@ function escapar($texto)
 
 function crearRepositorio()
 {
-    return new RepositorioProductos(__DIR__ . '/../../datos/datos.json');
+    return new RepositorioProductosBD();
 }
 
 function nombreCategoria($categoria)
