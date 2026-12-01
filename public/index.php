@@ -1,8 +1,16 @@
 <?php
 require_once __DIR__ . '/../src/vistas/funciones.php';
 
-$productos = crearRepositorio()->todos();
-$destacados = array_slice($productos, 0, 3);
+$destacados = array();
+$errorServicio = false;
+
+try {
+    $destacados = array_slice(crearDAO()->obtenerTodos(), 0, 3);
+} catch (AccesoDatosExcepcion $e) {
+    $errorServicio = true;
+    http_response_code(503);
+    error_log($e->getMessage());
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -10,7 +18,7 @@ $destacados = array_slice($productos, 0, 3);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mi tienda | Tecnología para ti</title>
-    <link rel="stylesheet" href="css/estilos.css?v=7">
+    <link rel="stylesheet" href="css/estilos.css?v=8">
   </head>
   <body>
     <aside class="site-header">
@@ -37,11 +45,17 @@ $destacados = array_slice($productos, 0, 3);
           <h2 id="destacados-titulo">Productos destacados</h2>
           <a class="button button--outline" href="productos.php">Ver catálogo completo</a>
         </div>
-        <div class="product-grid">
-          <?php foreach ($destacados as $producto): ?>
-            <?php echo tarjetaItem($producto, 3); ?>
-          <?php endforeach; ?>
-        </div>
+        <?php if ($errorServicio): ?>
+          <?php echo avisoServicioNoDisponible(); ?>
+        <?php elseif (count($destacados) === 0): ?>
+          <?php echo avisoNoEncontrado('Todavía no hay productos destacados'); ?>
+        <?php else: ?>
+          <div class="product-grid">
+            <?php foreach ($destacados as $producto): ?>
+              <?php echo tarjetaItem($producto, 3); ?>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
       </section>
     </main>
     <footer class="site-footer">

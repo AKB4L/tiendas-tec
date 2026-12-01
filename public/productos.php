@@ -1,11 +1,24 @@
 <?php
 require_once __DIR__ . '/../src/vistas/funciones.php';
 
-$productos = crearRepositorio()->todos();
-$categorias = categoriasDisponibles($productos);
-
+$busqueda = (isset($_GET['q']) && is_string($_GET['q'])) ? trim($_GET['q']) : '';
 $categoriaElegida = (isset($_GET['categoria']) && is_string($_GET['categoria'])) ? $_GET['categoria'] : '';
-$visibles = filtrarPorCategoria($productos, $categoriaElegida);
+
+$visibles = array();
+$categorias = array();
+$errorServicio = false;
+
+try {
+    $dao = crearDAO();
+    $todos = $dao->obtenerTodos();
+    $categorias = categoriasDisponibles($todos);
+    $encontrados = ($busqueda !== '') ? $dao->buscarPorNombre($busqueda) : $todos;
+    $visibles = filtrarPorCategoria($encontrados, $categoriaElegida);
+} catch (AccesoDatosExcepcion $e) {
+    $errorServicio = true;
+    http_response_code(503);
+    error_log($e->getMessage());
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -13,7 +26,7 @@ $visibles = filtrarPorCategoria($productos, $categoriaElegida);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Productos | Mi tienda Zeus</title>
-    <link rel="stylesheet" href="css/estilos.css?v=7">
+    <link rel="stylesheet" href="css/estilos.css?v=8">
   </head>
   <body>
     <aside class="site-header">
@@ -35,26 +48,37 @@ $visibles = filtrarPorCategoria($productos, $categoriaElegida);
         <p>Explora nuestros productos y elige el complemento perfecto para tu setup.</p>
         <a class="button button--primary" href="agregar_producto.php">Agregar producto</a>
       </section>
-      <nav class="filter-bar" aria-label="Filtrar por categoría">
-        <a class="button <?php echo $categoriaElegida === '' ? 'button--primary' : 'button--outline'; ?>"
-           href="productos.php"<?php echo $categoriaElegida === '' ? ' aria-current="true"' : ''; ?>>Todas</a>
-        <?php foreach ($categorias as $categoria): ?>
-          <?php $activa = ($categoria === $categoriaElegida); ?>
-          <a class="button <?php echo $activa ? 'button--primary' : 'button--outline'; ?>"
-             href="productos.php?categoria=<?php echo urlencode($categoria); ?>"<?php echo $activa ? ' aria-current="true"' : ''; ?>><?php echo escapar(nombreCategoria($categoria)); ?></a>
-        <?php endforeach; ?>
-      </nav>
-      <?php if (count($visibles) === 0): ?>
-        <section class="content-card">
-          <p>No hay productos en esta categoría.</p>
-          <a class="button button--primary" href="productos.php">Ver todos los productos</a>
-        </section>
+      <?php if ($errorServicio): ?>
+        <?php echo avisoServicioNoDisponible(); ?>
       <?php else: ?>
-        <section class="product-grid" aria-label="Productos disponibles">
-          <?php foreach ($visibles as $producto): ?>
-            <?php echo tarjetaItem($producto, 2); ?>
+        <form class="buscador" action="productos.php" method="get" role="search">
+          <div>
+            <label for="q">Buscar por nombre</label>
+            <input type="search" id="q" name="q" value="<?php echo escapar($busqueda); ?>" maxlength="60">
+          </div>
+          <?php if ($categoriaElegida !== ''): ?>
+            <input type="hidden" name="categoria" value="<?php echo escapar($categoriaElegida); ?>">
+          <?php endif; ?>
+          <button class="button button--primary" type="submit">Buscar</button>
+        </form>
+        <nav class="filter-bar" aria-label="Filtrar por categoría">
+          <a class="button <?php echo $categoriaElegida === '' ? 'button--primary' : 'button--outline'; ?>"
+             href="productos.php"<?php echo $categoriaElegida === '' ? ' aria-current="true"' : ''; ?>>Todas</a>
+          <?php foreach ($categorias as $categoria): ?>
+            <?php $activa = ($categoria === $categoriaElegida); ?>
+            <a class="button <?php echo $activa ? 'button--primary' : 'button--outline'; ?>"
+               href="productos.php?categoria=<?php echo urlencode($categoria); ?>"<?php echo $activa ? ' aria-current="true"' : ''; ?>><?php echo escapar(nombreCategoria($categoria)); ?></a>
           <?php endforeach; ?>
-        </section>
+        </nav>
+        <?php if (count($visibles) === 0): ?>
+          <?php echo avisoNoEncontrado('No encontramos productos con esos criterios'); ?>
+        <?php else: ?>
+          <section class="product-grid" aria-label="Productos disponibles">
+            <?php foreach ($visibles as $producto): ?>
+              <?php echo tarjetaItem($producto, 2); ?>
+            <?php endforeach; ?>
+          </section>
+        <?php endif; ?>
       <?php endif; ?>
     </main>
     <footer class="site-footer">

@@ -327,3 +327,45 @@ h3 {
   color: #ff6975;
   font-weight: 700;
 }
+
+.aviso {
+  margin-bottom: calc(var(--espaciado-base) * 1.5);
+  padding: calc(var(--espaciado-base) * 1.5);
+  border: 1px solid var(--color-borde);
+  border-left: 4px solid var(--color-acento);
+  border-radius: 12px;
+  background: var(--color-superficie);
+}
+
+.aviso--error {
+  border-left-color: #ff6975;
+}
+
+.buscador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: calc(var(--espaciado-base) * 1.5);
+}
+
+.buscador label {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+
+.buscador input[type="search"] {
+  min-height: 44px;
+  min-width: min(100%, 260px);
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 6px;
+  background: var(--color-fondo);
+  color: var(--color-texto);
+  font: inherit;
+}
+
+.buscador input[type="search"]:focus-visible {
+  outline: 3px solid #ff6975;
+  outline-offset: 3px;
+}

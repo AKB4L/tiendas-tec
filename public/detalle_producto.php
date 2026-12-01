@@ -3,22 +3,32 @@ require_once __DIR__ . '/../src/vistas/funciones.php';
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 $producto = null;
+$errorServicio = false;
 
 if ($id !== null && $id !== false) {
     try {
-        $producto = crearRepositorio()->buscarPorId($id);
+        $producto = crearDAO()->buscarPorId($id);
     } catch (ProductoNoEncontradoException $e) {
         $producto = null;
+    } catch (AccesoDatosExcepcion $e) {
+        $errorServicio = true;
+        error_log($e->getMessage());
     }
 }
 
-if ($producto === null) {
+if ($errorServicio) {
+    http_response_code(503);
+} elseif ($producto === null) {
     http_response_code(404);
 }
 
-$titulo = $producto !== null
-    ? ucfirst($producto->getNombre()) . ' | Mi tienda Zeus'
-    : 'Producto no encontrado | Mi tienda Zeus';
+if ($producto !== null) {
+    $titulo = ucfirst($producto->getNombre()) . ' | Mi tienda Zeus';
+} elseif ($errorServicio) {
+    $titulo = 'Servicio no disponible | Mi tienda Zeus';
+} else {
+    $titulo = 'Producto no encontrado | Mi tienda Zeus';
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -26,7 +36,7 @@ $titulo = $producto !== null
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?php echo escapar($titulo); ?></title>
-    <link rel="stylesheet" href="css/estilos.css?v=7">
+    <link rel="stylesheet" href="css/estilos.css?v=8">
   </head>
   <body>
     <aside class="site-header">
@@ -42,7 +52,9 @@ $titulo = $producto !== null
       </div>
     </aside>
     <main class="container">
-      <?php if ($producto === null): ?>
+      <?php if ($errorServicio): ?>
+        <?php echo avisoServicioNoDisponible(); ?>
+      <?php elseif ($producto === null): ?>
         <article class="content-card product-detail">
           <p class="eyebrow">Error 404</p>
           <h1>Producto no encontrado</h1>

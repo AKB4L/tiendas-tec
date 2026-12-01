@@ -1,5 +1,6 @@
 <?php
 
-class ProductoNoEncontradoException extends RuntimeException
+// Se lanza cuando se busca un producto que no existe.
+class ProductoNoEncontradoException extends OutOfBoundsException
 {
 }
